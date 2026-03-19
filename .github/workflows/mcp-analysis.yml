@@ -1,0 +1,60 @@
+name: MCP Build Failure Analysis
+
+on:
+  workflow_run:
+    workflows: ["Build and Test"]
+    types: [completed]
+
+permissions:
+  issues: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MCP Agent - AI-Powered Root Cause Analysis
+        uses: PrabhaharanNM/buildrcatest-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # Claude AI (Direct API)
+          aws-region: us-east-1
+          aws-model-id: anthropic.claude-3-5-sonnet-20241022-v2:0
+          aws-access-key-id: direct-provider
+          aws-secret-access-key: direct-provider
+          # Jira Integration
+          jira-url: https://dhanaprabha2003.atlassian.net
+          jira-username: ${{ secrets.JIRA_EMAIL }}
+          jira-api-token: ${{ secrets.JIRA_API_TOKEN }}
+          jira-project: E3
+          create-jira-ticket: 'true'
+          # Feature flags
+          create-issue: 'true'
+          comment-on-pr: 'true'
+          send-email: 'false'
+          # Team mappings
+          team-mappings: |
+            {
+              "team-e3-backend": {
+                "name": "E3 Backend Team",
+                "email": "backend@company.com",
+                "lead": "John Developer"
+              },
+              "team-devops": {
+                "name": "DevOps Team",
+                "email": "devops@company.com",
+                "lead": "DevOps Lead"
+              }
+            }
+
+      - name: Upload Analysis Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mcp-analysis-report
+          path: /tmp/mcp-analysis-*.html
+          retention-days: 30

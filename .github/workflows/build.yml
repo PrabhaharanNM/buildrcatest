@@ -1,0 +1,50 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fail_mode:
+        description: 'Failure mode to inject'
+        type: choice
+        options:
+          - compile
+          - test
+          - none
+        default: compile
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: golang:1.22
+    env:
+      FAIL_MODE: ${{ inputs.fail_mode || 'compile' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: FAIL_MODE=${{ env.FAIL_MODE }} make build
+
+      - name: Test
+        run: FAIL_MODE=${{ env.FAIL_MODE }} make test
+
+      - name: Package
+        run: make package
+
+      - name: Post-Process
+        run: |
+          make post-process
+          echo "=== Release artifacts ==="
+          ls -la dist/release/
+          cat dist/sample-app-1.2.0.sha256
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: release-artifacts
+          path: dist/release/
+          retention-days: 7

@@ -1,0 +1,6 @@
+# CODEOWNERS — Maps code paths to responsible teams
+* @team-e3
+service/ @team-e3-backend
+*.go @team-e3-backend
+Makefile @team-devops
+.github/ @team-devops
